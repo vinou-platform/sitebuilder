@@ -1,0 +1,49 @@
+{#
+	Newsletter signup page (route option: processor newsletter, function subscribe, key "newsletter").
+	Sets newsletterPage = true so layouts can hide their own signup teaser on this page.
+	Optional variables from the including project: newsletterUnsubscribeUrl, newsletterTexts.
+#}
+{% extends "Default.twig" %}
+{% set newsletterPage = true %}
+{% set unsubscribeUrl = newsletterUnsubscribeUrl|default('/newsletter/unsubscribe') %}
+{% set t = {
+	title: 'Newsletter',
+	intro: 'Neuigkeiten von uns direkt in Ihr Postfach.',
+	successTitle: 'Fast geschafft',
+	successText: 'Bitte bestätigen Sie Ihre Anmeldung über den Link in der Mail, die wir Ihnen gerade geschickt haben. Falls Sie schon angemeldet sind, müssen Sie nichts weiter tun.',
+	errorTitle: 'Die Anmeldung hat nicht geklappt',
+	errorText: 'Bitte versuchen Sie es in ein paar Minuten noch einmal.',
+	unsubscribeHint: 'Sie möchten den Newsletter nicht mehr bekommen?',
+	unsubscribeLink: 'Hier geht es zur Abmeldung'
+}|merge(newsletterTexts|default({})) %}
+{% block content %}
+	<div class="row" data-padding="big">
+		<div class="inner-wrap">
+			<div class="newsletter-page">
+				<h1 class="align-center underlined">{{ t.title }}</h1>
+
+				{% if newsletter.status is defined and newsletter.status == 'success' %}
+					<div class="inline-message" data-type="success">
+						<h3 class="title">{{ t.successTitle }}</h3>
+						<p class="description">{{ t.successText }}</p>
+					</div>
+				{% else %}
+					<p class="align-center">{{ t.intro }}</p>
+
+					{% if newsletter.status is defined and newsletter.status == 'error' %}
+						<div class="inline-message" data-type="error">
+							<h3 class="title">{{ t.errorTitle }}</h3>
+							<p class="description">{{ t.errorText }}</p>
+						</div>
+					{% endif %}
+
+					{% include '/Forms/NewsletterSignup.twig' with {variant: 'full', result: newsletter, unsubscribeUrl: unsubscribeUrl} %}
+				{% endif %}
+
+				{% if unsubscribeUrl %}
+					<p class="align-center newsletter-unsubscribe-hint">{{ t.unsubscribeHint }} <a href="{{ unsubscribeUrl }}">{{ t.unsubscribeLink }}</a>.</p>
+				{% endif %}
+			</div>
+		</div>
+	</div>
+{% endblock %}

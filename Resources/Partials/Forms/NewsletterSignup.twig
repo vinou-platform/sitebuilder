@@ -1,0 +1,77 @@
+{#
+	Newsletter signup form (processor "newsletter"), works without CSS and JavaScript.
+
+	Params:
+	  variant      'compact' (email + button, e.g. footer) or 'full' (first name, last name, email)
+	  result       result of the processor (to show field errors and refill values)
+	  action       form target, default '/newsletter'
+	  unsubscribeUrl  link to the unsubscribe page, default '/newsletter/unsubscribe' (false = no link)
+	  privacy      link to the privacy policy, default '/datenschutz'
+	  texts        overrides for the texts below (e.g. informal "Du")
+#}
+{% set variant = variant|default('compact') %}
+{% set values = result.values|default({}) %}
+{% set errors = result.errors|default({}) %}
+{% set unsubscribeUrl = unsubscribeUrl is defined ? unsubscribeUrl : '/newsletter/unsubscribe' %}
+{% set t = {
+	firstname: 'Vorname',
+	lastname: 'Nachname',
+	email: 'E-Mail-Adresse',
+	emailPlaceholder: 'Ihre E-Mail-Adresse',
+	submitCompact: 'Anmelden',
+	submitFull: 'Newsletter abonnieren',
+	errorEmail: 'Bitte geben Sie eine gültige E-Mail-Adresse ein.',
+	errorFirstname: 'Bitte geben Sie Ihren Vornamen ein.',
+	errorLastname: 'Bitte geben Sie Ihren Nachnamen ein.',
+	privacyIntro: 'Sie bekommen zuerst eine Mail, mit der Sie die Anmeldung bestätigen. Abmelden können Sie sich jederzeit über den Link in jedem Newsletter',
+	privacyUnsubscribe: 'oder hier',
+	privacyMore: 'Mehr dazu in unserer',
+	privacyLink: 'Datenschutzerklärung'
+}|merge(texts|default({})) %}
+<form action="{{ action|default('/newsletter') }}" method="POST" class="newsletter-form" data-variant="{{ variant }}" novalidate>
+	<input type="hidden" name="newsletter_submitted" value="1" />
+	<input type="hidden" name="form_time" value="{{ 'now'|date('U') }}" />
+	{# Honeypot: hidden from people (also without CSS), filled by bots #}
+	<div class="newsletter-hp" hidden>
+		<input type="text" name="website" value="" tabindex="-1" autocomplete="off" aria-hidden="true" />
+	</div>
+
+	{% if variant == 'full' %}
+		<input type="hidden" name="require_name" value="1" />
+		<div class="form-field">
+			<label class="field-label" for="newsletter-firstname">{{ t.firstname }}*</label>
+			<div class="field-element">
+				<input type="text" id="newsletter-firstname" name="firstname" value="{{ values.firstname|default('') }}" autocomplete="given-name" maxlength="100" required />
+			</div>
+			{% if errors.firstname is defined %}<p class="newsletter-field-error">{{ t.errorFirstname }}</p>{% endif %}
+		</div>
+		<div class="form-field">
+			<label class="field-label" for="newsletter-lastname">{{ t.lastname }}*</label>
+			<div class="field-element">
+				<input type="text" id="newsletter-lastname" name="lastname" value="{{ values.lastname|default('') }}" autocomplete="family-name" maxlength="100" required />
+			</div>
+			{% if errors.lastname is defined %}<p class="newsletter-field-error">{{ t.errorLastname }}</p>{% endif %}
+		</div>
+	{% endif %}
+
+	<div class="form-field">
+		{% if variant == 'full' %}
+			<label class="field-label" for="newsletter-email-{{ variant }}">{{ t.email }}*</label>
+		{% endif %}
+		<div class="field-element newsletter-email">
+			<input type="email" id="newsletter-email-{{ variant }}" name="email" value="{{ values.email|default('') }}"{% if variant != 'full' %} placeholder="{{ t.emailPlaceholder }}" aria-label="{{ t.email }}"{% endif %} autocomplete="email" required />
+			{% if variant != 'full' %}
+				<button type="submit">{{ t.submitCompact }}</button>
+			{% endif %}
+		</div>
+		{% if errors.email is defined %}<p class="newsletter-field-error">{{ t.errorEmail }}</p>{% endif %}
+	</div>
+
+	<p class="newsletter-privacy">
+		{{ t.privacyIntro }}{% if unsubscribeUrl %} <a href="{{ unsubscribeUrl }}">{{ t.privacyUnsubscribe }}</a>{% endif %}. {{ t.privacyMore }} <a href="{{ privacy|default('/datenschutz') }}">{{ t.privacyLink }}</a>.
+	</p>
+
+	{% if variant == 'full' %}
+		<button type="submit">{{ t.submitFull }}</button>
+	{% endif %}
+</form>

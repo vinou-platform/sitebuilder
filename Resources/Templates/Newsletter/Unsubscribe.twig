@@ -1,0 +1,60 @@
+{#
+	Newsletter unsubscribe page (route option: processor newsletter, function unsubscribe, key "unsubscribe").
+	Sets newsletterPage = true so layouts can hide their own signup teaser on this page.
+	The answer never reveals whether an address is subscribed.
+	Optional variables from the including project: newsletterUnsubscribeUrl (form target), newsletterTexts.
+#}
+{% extends "Default.twig" %}
+{% set newsletterPage = true %}
+{% set t = {
+	title: 'Newsletter abmelden',
+	intro: 'Geben Sie die Adresse ein, mit der Sie den Newsletter bekommen. Sie erhalten eine Mail, mit der Sie die Abmeldung bestätigen.',
+	email: 'E-Mail-Adresse',
+	submit: 'Abmelden',
+	errorEmail: 'Bitte geben Sie eine gültige E-Mail-Adresse ein.',
+	successTitle: 'Bitte bestätigen Sie die Abmeldung',
+	successText: 'Ist die Adresse angemeldet, haben wir Ihnen gerade eine Mail geschickt. Mit dem Link darin ist die Abmeldung abgeschlossen.',
+	errorTitle: 'Die Abmeldung hat nicht geklappt',
+	errorText: 'Bitte versuchen Sie es in ein paar Minuten noch einmal. Oder nutzen Sie den Abmeldelink in einem unserer Newsletter.'
+}|merge(newsletterTexts|default({})) %}
+{% block content %}
+	<div class="row" data-padding="big">
+		<div class="inner-wrap">
+			<div class="newsletter-page">
+				<h1 class="align-center underlined">{{ t.title }}</h1>
+
+				{% if unsubscribe.status is defined and unsubscribe.status == 'success' %}
+					<div class="inline-message" data-type="success">
+						<h3 class="title">{{ t.successTitle }}</h3>
+						<p class="description">{{ t.successText }}</p>
+					</div>
+				{% else %}
+					<p class="align-center">{{ t.intro }}</p>
+
+					{% if unsubscribe.status is defined and unsubscribe.status == 'error' %}
+						<div class="inline-message" data-type="error">
+							<h3 class="title">{{ t.errorTitle }}</h3>
+							<p class="description">{{ t.errorText }}</p>
+						</div>
+					{% endif %}
+
+					<form action="{{ newsletterUnsubscribeUrl|default('/newsletter/unsubscribe') }}" method="POST" class="newsletter-form" data-variant="full" novalidate>
+						<input type="hidden" name="newsletter_unsubscribe" value="1" />
+						<input type="hidden" name="form_time" value="{{ 'now'|date('U') }}" />
+						<div class="newsletter-hp" hidden>
+							<input type="text" name="website" value="" tabindex="-1" autocomplete="off" aria-hidden="true" />
+						</div>
+						<div class="form-field">
+							<label class="field-label" for="newsletter-email-unsubscribe">{{ t.email }}*</label>
+							<div class="field-element">
+								<input type="email" id="newsletter-email-unsubscribe" name="email" value="{{ unsubscribe.values.email|default('') }}" autocomplete="email" required />
+							</div>
+							{% if unsubscribe.errors.email is defined %}<p class="newsletter-field-error">{{ t.errorEmail }}</p>{% endif %}
+						</div>
+						<button type="submit">{{ t.submit }}</button>
+					</form>
+				{% endif %}
+			</div>
+		</div>
+	</div>
+{% endblock %}

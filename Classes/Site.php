@@ -16,6 +16,7 @@ use \Vinou\SiteBuilder\Processors\Formatter;
 use \Vinou\SiteBuilder\Processors\Files;
 use \Vinou\SiteBuilder\Processors\Instagram;
 use \Vinou\SiteBuilder\Processors\Mailer;
+use \Vinou\SiteBuilder\Processors\Newsletter;
 use \Vinou\SiteBuilder\Processors\Shop;
 use \Vinou\SiteBuilder\Processors\Sitemap;
 use \Vinou\SiteBuilder\Tools\ImageService;
@@ -246,7 +247,7 @@ class Site {
     /**
      * Registers all built-in processors with the renderer.
      *
-     * Registered keys: shop, mailer, files, external, instagram, sitemap, formatter.
+     * Registered keys: shop, mailer, files, external, instagram, sitemap, formatter, newsletter.
      *
      * @return void
      */
@@ -263,6 +264,7 @@ class Site {
         $this->render->loadProcessor('instagram', new Instagram());
         $this->render->loadProcessor('sitemap',   new Sitemap($this->routeConfig, $this->render->api));
         $this->render->loadProcessor('formatter', new Formatter());
+        $this->render->loadProcessor('newsletter', new Newsletter());
     }
 
     /**

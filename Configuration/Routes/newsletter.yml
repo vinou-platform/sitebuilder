@@ -1,0 +1,30 @@
+_feature: newsletter
+_feature_default: false
+
+# Newsletter signup and unsubscription (processor "newsletter").
+# Enable with settings.features.newsletter: true and configure the top-level block "newsletter"
+# in config/settings.yml. Projects may define their own paths (e.g. newsletter-abmeldung) with the same options.
+
+newsletter:
+  template: 'Newsletter/Subscribe.twig'
+  pageTitle: 'Newsletter'
+  method: all
+  public: true
+  sitemap: true
+  dataProcessing:
+    newsletter:
+      processor: newsletter
+      function: subscribe
+      postParams: newsletter_submitted,email,firstname,lastname,website,form_time,require_name
+
+newsletter/unsubscribe:
+  template: 'Newsletter/Unsubscribe.twig'
+  pageTitle: 'Newsletter unsubscribe'
+  method: all
+  public: true
+  sitemap: true
+  dataProcessing:
+    unsubscribe:
+      processor: newsletter
+      function: unsubscribe
+      postParams: newsletter_unsubscribe,email,website,form_time

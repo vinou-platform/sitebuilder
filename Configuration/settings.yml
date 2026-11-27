@@ -7,6 +7,7 @@ system:
       - checkout
       - login
       - news
+      - newsletter
       - pages
       - products
       - wineries

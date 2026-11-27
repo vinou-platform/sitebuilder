@@ -18,6 +18,7 @@ The Vinou Site-Builder is a PHP library that combines PHP routing configured in 
 - [Template override hierarchy](#template-override-hierarchy)
 - [Twig filters](#twig-filters)
 - [Structured data (JSON-LD)](#structured-data-json-ld)
+- [Newsletter](#newsletter)
 - [Classlist](#classlist)
 - [Provider](#provider)
 
@@ -247,6 +248,7 @@ kontakt:
 | `external` | `\Vinou\SiteBuilder\Processors\External` | Fetch external URLs / JSON |
 | `sitemap` | `\Vinou\SiteBuilder\Processors\Sitemap` | Sitemap XML generation |
 | `formatter` | `\Vinou\SiteBuilder\Processors\Formatter` | Merge and format loaded data |
+| `newsletter` | `\Vinou\SiteBuilder\Processors\Newsletter` | Newsletter signup/unsubscribe with confirmation mail (CleverReach), see [Newsletter](#newsletter) |
 
 ### 7. Register your own processor
 
@@ -425,6 +427,53 @@ settings:
   seo:
     logo: /Assets/Images/logo.png   # webroot-relative or absolute URL
 ```
+
+---
+
+## Newsletter
+
+Signup and unsubscription with confirmation mails (double opt-in and opt-out). Provider: CleverReach REST API v3.
+Processor `newsletter` with the functions `subscribe` and `unsubscribe`, templates `Newsletter/Subscribe.twig`,
+`Newsletter/Unsubscribe.twig` and the partial `Forms/NewsletterSignup.twig` (variants `compact` and `full`).
+
+**Settings** (`config/settings.yml`):
+```yaml
+settings:
+  features:
+    newsletter: true            # default routes /newsletter and /newsletter/unsubscribe
+
+newsletter:
+  provider: cleverreach
+  source: 'Website example.com'  # stored with each receiver
+  cleverreach:
+    client_id: '…'               # CleverReach > My account > REST API (client credentials)
+    client_secret: '…'
+    group_id: 123456             # receiver list
+    form_id: 654321              # form with opt-in and opt-out mail
+    attributes:                  # global attributes for names (optional)
+      firstname: firstname
+      lastname: lastname
+```
+
+**Own paths:** define routes in `config/routes.yml` with the options from `Configuration/Routes/newsletter.yml`
+and pass the paths to the templates via `newsletterUnsubscribeUrl` (and `action`/`unsubscribeUrl` for the partial).
+
+**Partial:**
+```twig
+{% include '/Forms/NewsletterSignup.twig' with {variant: 'compact'} %}
+{% include '/Forms/NewsletterSignup.twig' with {variant: 'compact', unsubscribeUrl: '/newsletter-abmeldung', texts: {emailPlaceholder: 'Deine E-Mail-Adresse'}} %}
+```
+All texts default to formal German ("Sie") and can be replaced via `texts` (partial) or `newsletterTexts` (pages).
+The pages set `newsletterPage = true`, so a layout can hide its own signup teaser there.
+
+**Spam protection without captcha:** honeypot field, minimum fill time (3 s), at most 5 attempts per session and 3 per
+IP address and hour. IP addresses are stored only as HMAC hash in `Cache/Newsletter/` (protected by `.htaccess` –
+check that the web server honours it). Rejected requests get the normal success message. The log
+(`logs/newsletter-*.log`) contains no addresses. The unsubscribe answer never reveals whether an address is subscribed.
+
+**Styling** is up to the project/theme (classes `newsletter-form`, `newsletter-email`, `newsletter-field-error`,
+`newsletter-privacy`, `newsletter-page`, `newsletter-unsubscribe-hint`). The honeypot is hidden via the `hidden`
+attribute and needs no CSS.
 
 ---
 
