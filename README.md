@@ -432,7 +432,9 @@ settings:
 
 ## Newsletter
 
-Signup and unsubscription with confirmation mails (double opt-in and opt-out). Provider: CleverReach REST API v3.
+Signup and unsubscription with confirmation mails (double opt-in and opt-out). Provider: CleverReach REST API
+(current forms as flows via `/flow/flow/{id}/send`, classic forms via the v3 forms API). The flow ID is listed by
+`GET https://rest.cleverreach.com/flow/flow`.
 Processor `newsletter` with the functions `subscribe` and `unsubscribe`, templates `Newsletter/Subscribe.twig`,
 `Newsletter/Unsubscribe.twig` and the partial `Forms/NewsletterSignup.twig` (variants `compact` and `full`).
 
@@ -449,7 +451,9 @@ newsletter:
     client_id: '…'               # CleverReach > My account > REST API (client credentials)
     client_secret: '…'
     group_id: 123456             # receiver list
-    form_id: 654321              # form with opt-in and opt-out mail
+    flow_id: '15efe00b-…'        # current CleverReach form (flow, UUID) with opt-in mail
+    unsubscribe_flow_id: '…'     # optional flow with opt-out mail
+    # form_id: 654321            # alternative: classic form (numeric id) with opt-in and opt-out mail
     attributes:                  # global attributes for names (optional)
       firstname: firstname
       lastname: lastname
