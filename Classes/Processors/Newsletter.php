@@ -94,6 +94,7 @@ class Newsletter implements ProcessorInterface {
 			return $this->result('error', [], $values);
 		}
 
+		$this->log('info', 'Signup accepted by provider');
 		return $this->result('success');
 	}
 
@@ -126,6 +127,7 @@ class Newsletter implements ProcessorInterface {
 			return $this->result('error', [], $values);
 		}
 
+		$this->log('info', 'Unsubscribe accepted by provider');
 		return $this->result('success');
 	}
 
