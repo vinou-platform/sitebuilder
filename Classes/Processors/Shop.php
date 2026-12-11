@@ -58,6 +58,8 @@ class Shop implements ProcessorInterface {
         $this->emailDelivery = !(array_key_exists('emailDelivery', $this->settings)
             && !$this->settings['emailDelivery']);
 
+        $this->cleanupOrderBackups();
+
         $this->client = Session::getValue('client');
     }
 
@@ -452,9 +454,6 @@ class Shop implements ProcessorInterface {
         $formattedOrder = $this->prepareOrderToSend();
         file_put_contents($folder . '/' . $filename, json_encode($formattedOrder));
 
-        $days = array_key_exists('orderBackupDays', $this->settings) ? (int) $this->settings['orderBackupDays'] : 90;
-        VarDir::purge($orderDir, $days, true);
-
         return $formattedOrder;
     }
 
@@ -542,6 +541,21 @@ class Shop implements ProcessorInterface {
             }
         }
         return $order;
+    }
+
+    /**
+     * Once a day: moves order backups of earlier versions out of the document root and
+     * deletes the ones older than settings.orderBackupDays (default 90, 0 keeps them).
+     *
+     * @return void
+     */
+    protected function cleanupOrderBackups(): void {
+        if (!VarDir::due('orders', 86400))
+            return;
+
+        $settings = is_array($this->settings) ? $this->settings : [];
+        $days     = array_key_exists('orderBackupDays', $settings) ? (int) $settings['orderBackupDays'] : 90;
+        VarDir::purge($this->orderDir(), $days, true);
     }
 
     /**

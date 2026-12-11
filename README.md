@@ -38,6 +38,7 @@ The Vinou Site-Builder is a PHP library that combines PHP routing configured in 
 | `public/Resources/Partials/` | Twig partial overrides |
 | `public/Resources/Templates/` | Page templates |
 | `public/Resources/Sass/` | SCSS source files |
+| `var/` | Runtime data outside the document root: `sessions/`, `logs/`, `orders/`, `translations/`, `newsletter/`. Created automatically, not part of the repository, exclude it from deployments |
 
 The complete example project is available in `Examples/Project/`.
 
@@ -289,6 +290,19 @@ my-route:
 ---
 
 ## Settings
+
+Retention of runtime data (since 4.8.0, see "Runtime data" in the README of `vinou/api-connector`):
+
+```yaml
+orderBackupDays: 90    # order backups in var/orders are deleted after 90 days, 0 keeps them
+system:
+  logDays: 30          # log files in var/logs
+  sessionDays: 7       # sessions not used for 7 days
+```
+
+Order backups are a safety net in case the transfer of an order to the Vinou API fails; the order
+itself is stored in Vinou Office. Files of earlier versions are moved from `{webroot}/Orders` to
+`var/orders` on the first request.
 
 Settings are loaded from YAML files and merged in this order (later wins):
 

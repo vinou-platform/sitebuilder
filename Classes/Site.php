@@ -370,6 +370,11 @@ class Site {
      * @return array<string, mixed>
      */
     private function collectSystemStatus(): array {
+        // Resolve the directories that are otherwise only touched while ordering or subscribing,
+        // so the status always reports where they live.
+        \Vinou\ApiConnector\Tools\VarDir::path('orders', 'Orders');
+        \Vinou\ApiConnector\Tools\VarDir::path('newsletter', 'Cache/Newsletter');
+
         return [
             'ok'         => true,
             'schema'     => 2,
