@@ -212,10 +212,11 @@ class Render implements RendererInterface {
             BasketCookie::sync();
 
             $this->translation = $this->loadTranslation();
-            foreach ($this->translation['wineregions'] as $countryregions) {
-                $this->regions = array_replace($this->regions, $countryregions);
+            // Empty while no translation source has ever answered; the page still renders.
+            foreach ((array)($this->translation['wineregions'] ?? []) as $countryregions) {
+                $this->regions = array_replace($this->regions, (array)$countryregions);
             }
-            $this->countries = $this->translation['countries'];
+            $this->countries = (array)($this->translation['countries'] ?? []);
 
             $this->renderArr['regions']   = $this->regions;
             $this->renderArr['countries'] = $this->countries;
@@ -227,9 +228,9 @@ class Render implements RendererInterface {
     /**
      * Returns the complete dictionary for lookups such as wine regions, tastes and countries.
      *
-     * Read from the local copy of translate.vinou.de (or the files bundled with
-     * vinou/translations), so a page view does not need a localization request to the API.
-     * The API is only asked if that dictionary is unusable.
+     * Read from the local copy kept by vinou/translations, so a page view does not need a
+     * localization request to the Vinou API. The library refreshes the copy itself, from
+     * translate.vinou.de or, if that fails, from the Vinou API.
      *
      * @return array<string, mixed>
      */
@@ -237,11 +238,7 @@ class Render implements RendererInterface {
         $language   = $this->options['language'] ?? 'de';
         $dictionary = (new \Vinou\Translations\Utilities\Translation($language))->get($language);
 
-        if (is_array($dictionary) && isset($dictionary['wineregions'], $dictionary['countries']))
-            return $dictionary;
-
-        $remote = $this->api->loadLocalization($language);
-        return is_array($remote) ? $remote : [];
+        return is_array($dictionary) ? $dictionary : [];
     }
 
     /**
