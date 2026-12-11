@@ -3,6 +3,7 @@ namespace Vinou\SiteBuilder\Processors;
 
 use \Vinou\ApiConnector\Services\ServiceLocator;
 use \Vinou\ApiConnector\Tools\Helper;
+use \Vinou\ApiConnector\Services\Runtime;
 use \Monolog\Logger;
 use \Monolog\Handler\RotatingFileHandler;
 
@@ -198,13 +199,12 @@ class Instagram implements ProcessorInterface {
     private function initCacheDir(): void {
         $dir = Helper::getNormDocRoot() . 'Cache/Instagram';
         if (!is_dir($dir))
-            mkdir($dir, 0777, true);
+            mkdir($dir, 0755, true);
         $this->cacheDir = $dir;
     }
 
     private function initLogging(): void {
-        $logDir = Helper::getNormDocRoot() . (defined('VINOU_LOG_DIR') ? VINOU_LOG_DIR : 'logs/');
-        if (!is_dir($logDir)) mkdir($logDir, 0777, true);
+        $logDir = Runtime::logDir();
         $loglevel = defined('VINOU_DEBUG') && VINOU_DEBUG ? Logger::DEBUG : Logger::ERROR;
         $this->logger = new Logger('instagram');
         $this->logger->pushHandler(new RotatingFileHandler($logDir . 'instagram.log', 30, $loglevel));

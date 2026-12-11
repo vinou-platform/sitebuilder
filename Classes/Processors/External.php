@@ -82,7 +82,7 @@ class External implements ProcessorInterface {
      */
     private function getCacheFile(string $url): ?string {
         $dir = Helper::getNormDocRoot() . 'Cache/External';
-        if (!is_dir($dir) && !@mkdir($dir, 0777, true))
+        if (!is_dir($dir) && !@mkdir($dir, 0755, true))
             return null;
 
         return $dir . '/' . md5($url) . '.cache';

@@ -372,12 +372,15 @@ class Site {
     private function collectSystemStatus(): array {
         return [
             'ok'         => true,
-            'schema'     => 1,
+            'schema'     => 2,
             'time'       => date('c'),
             'deployment' => $this->readDeployInfo(),
             'php'        => $this->collectPhpInfo(),
             'system'     => $this->collectSystemInfo(),
             'packages'   => $this->collectPackageVersions(),
+            // Since schema 2: where runtime data lives (var = outside the document root) and
+            // when the translations were last synchronised with translate.vinou.de.
+            'runtime'    => \Vinou\ApiConnector\Services\Runtime::status(['de']),
         ];
     }
 

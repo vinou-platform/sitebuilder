@@ -211,7 +211,7 @@ class Render implements RendererInterface {
             $this->api->initBasket();
             BasketCookie::sync();
 
-            $this->translation = $this->api->loadLocalization();
+            $this->translation = $this->loadTranslation();
             foreach ($this->translation['wineregions'] as $countryregions) {
                 $this->regions = array_replace($this->regions, $countryregions);
             }
@@ -222,6 +222,26 @@ class Render implements RendererInterface {
         }
 
         return true;
+    }
+
+    /**
+     * Returns the complete dictionary for lookups such as wine regions, tastes and countries.
+     *
+     * Read from the local copy of translate.vinou.de (or the files bundled with
+     * vinou/translations), so a page view does not need a localization request to the API.
+     * The API is only asked if that dictionary is unusable.
+     *
+     * @return array<string, mixed>
+     */
+    private function loadTranslation(): array {
+        $language   = $this->options['language'] ?? 'de';
+        $dictionary = (new \Vinou\Translations\Utilities\Translation($language))->get($language);
+
+        if (is_array($dictionary) && isset($dictionary['wineregions'], $dictionary['countries']))
+            return $dictionary;
+
+        $remote = $this->api->loadLocalization($language);
+        return is_array($remote) ? $remote : [];
     }
 
     /**

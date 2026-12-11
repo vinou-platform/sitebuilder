@@ -3,6 +3,7 @@ namespace Vinou\SiteBuilder\Processors;
 
 use \Vinou\ApiConnector\Api;
 use \Vinou\ApiConnector\Tools\Helper;
+use \Vinou\ApiConnector\Services\Runtime;
 use \Vinou\SiteBuilder\Router\DynamicRoutes;
 use \Thepixeldeveloper\Sitemap\Urlset;
 use \Thepixeldeveloper\Sitemap\Url;
@@ -300,9 +301,7 @@ class Sitemap implements ProcessorInterface {
             return;
 
         if ($this->logger === null) {
-            $logDir = Helper::getNormDocRoot() . (defined('VINOU_LOG_DIR') ? VINOU_LOG_DIR : 'logs/');
-            if (!is_dir($logDir))
-                mkdir($logDir, 0777, true);
+            $logDir = Runtime::logDir();
 
             $this->logger = new Logger('sitemap');
             $this->logger->pushHandler(new RotatingFileHandler($logDir . 'sitemap.log', 30, Logger::DEBUG));

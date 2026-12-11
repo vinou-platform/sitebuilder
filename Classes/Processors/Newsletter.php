@@ -4,6 +4,8 @@ namespace Vinou\SiteBuilder\Processors;
 use \Vinou\ApiConnector\Services\ServiceLocator;
 use \Vinou\ApiConnector\Session\Session;
 use \Vinou\ApiConnector\Tools\Helper;
+use \Vinou\ApiConnector\Services\Runtime;
+use \Vinou\ApiConnector\Tools\VarDir;
 use \Vinou\SiteBuilder\Newsletter\ProviderInterface;
 use \Vinou\SiteBuilder\Newsletter\CleverReach;
 use \Monolog\Logger;
@@ -26,7 +28,7 @@ use \Monolog\Handler\RotatingFileHandler;
  * Settings: top-level block "newsletter" in config/settings.yml, see \Vinou\SiteBuilder\Newsletter\CleverReach.
  *
  * Spam protection without captcha: honeypot field "website", minimum fill time, attempts per session and per
- * IP address. IP addresses are stored only as HMAC hash in Cache/Newsletter/ (protected by .htaccess).
+ * IP address. IP addresses are stored only as HMAC hash in var/newsletter/ (outside the document root).
  * Rejected requests get the regular success answer so bots learn nothing. No address is written to the log.
  *
  * Result of both functions (null if the form was not submitted):
@@ -241,19 +243,15 @@ class Newsletter implements ProcessorInterface {
 	}
 
 	private function ipStoreFile(): string {
-		$dir = Helper::getNormDocRoot() . 'Cache/Newsletter';
-		if (!is_dir($dir))
-			mkdir($dir, 0755, true);
-		if (!is_file($dir . '/.htaccess'))
-			file_put_contents($dir . '/.htaccess', "Require all denied\n");
-		return $dir . '/ratelimit.json';
+		// var/newsletter next to the document root; takes over the file of earlier versions.
+		$dir = VarDir::path('newsletter', 'Cache/Newsletter');
+		VarDir::migrate(VarDir::legacyPath('Cache/Newsletter'), 'newsletter');
+		return $dir . 'ratelimit.json';
 	}
 
 	private function log(string $level, string $message): void {
 		if (!$this->logger) {
-			$logDir = Helper::getNormDocRoot() . (defined('VINOU_LOG_DIR') ? VINOU_LOG_DIR : 'logs/');
-			if (!is_dir($logDir))
-				mkdir($logDir, 0755, true);
+			$logDir = Runtime::logDir();
 			$this->logger = new Logger('newsletter');
 			$this->logger->pushHandler(new RotatingFileHandler($logDir . 'newsletter.log', 30, Logger::INFO));
 		}

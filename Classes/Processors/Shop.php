@@ -6,6 +6,7 @@ use \Vinou\ApiConnector\Api;
 use \Vinou\ApiConnector\Session\Session;
 use \Vinou\ApiConnector\Services\ServiceLocator;
 use \Vinou\ApiConnector\Tools\Helper;
+use \Vinou\ApiConnector\Tools\VarDir;
 use \Vinou\ApiConnector\Tools\Redirect;
 use \Vinou\SiteBuilder\Processors\Mailer;
 use \Vinou\SiteBuilder\Tools\BasketCookie;
@@ -432,21 +433,28 @@ class Shop implements ProcessorInterface {
     /**
      * Prepares the order and saves it as a JSON file on disk.
      *
-     * Folder: {webroot}/Orders/YYYY/MM/DD/
-     * Filename: HH-MM-{basket_id}.json
-     * Each date-level folder is protected with a .htaccess deny-all.
+     * Folder: var/orders/YYYY/MM/DD/ next to the document root
+     * Filename: HH-MM-SS-{basket_id}.json (24 hour clock)
+     *
+     * The files are a safety net in case the transfer to the Vinou API fails. They are
+     * deleted after settings.orderBackupDays days (default 90, 0 keeps them forever).
      *
      * @return array<string, mixed>  The order data that was written.
      */
     public function saveOrderJSON(): array {
-        $this->checkFolders();
+        $orderDir = $this->orderDir();
 
-        $folder = 'Orders/' . date('Y/m/d');
-        $this->checkFolders($folder);
+        $folder = $orderDir . date('Y/m/d');
+        if (!is_dir($folder))
+            mkdir($folder, 0755, true);
 
-        $filename       = date('h-i-') . Session::getValue('basket') . '.json';
+        $filename       = date('H-i-s-') . Session::getValue('basket') . '.json';
         $formattedOrder = $this->prepareOrderToSend();
-        file_put_contents(Helper::getNormDocRoot() . $folder . '/' . $filename, json_encode($formattedOrder));
+        file_put_contents($folder . '/' . $filename, json_encode($formattedOrder));
+
+        $days = array_key_exists('orderBackupDays', $this->settings) ? (int) $this->settings['orderBackupDays'] : 90;
+        VarDir::purge($orderDir, $days, true);
+
         return $formattedOrder;
     }
 
@@ -537,7 +545,21 @@ class Shop implements ProcessorInterface {
     }
 
     /**
+     * Returns the directory for order backups (with trailing slash) and moves the files
+     * of earlier versions from {webroot}/Orders into it.
+     *
+     * @return string
+     */
+    protected function orderDir(): string {
+        $dir = VarDir::path('orders', 'Orders');
+        VarDir::migrate(VarDir::legacyPath('Orders'), 'orders');
+        return $dir;
+    }
+
+    /**
      * Ensures the given folder exists under the webroot and is protected by .htaccess.
+     *
+     * @deprecated Order backups are stored via orderDir() since 4.8.0.
      *
      * Creates the directory recursively if missing. Writes 'Deny from all' to
      * .htaccess if the file does not yet exist.
@@ -549,7 +571,7 @@ class Shop implements ProcessorInterface {
         $orderDir = Helper::getNormDocRoot() . $folder;
 
         if (!is_dir($orderDir))
-            mkdir($orderDir, 0777, true);
+            mkdir($orderDir, 0755, true);
 
         $htaccess = $orderDir . '/.htaccess';
         if (!is_file($htaccess))

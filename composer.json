@@ -22,12 +22,12 @@
         "twig/twig": "^3.0",
         "symfony/yaml": "^6.0|^7.0",
         "erusev/parsedown": "^1.7",
-        "phpmailer/phpmailer": "^6.0",
+        "phpmailer/phpmailer": "^7.4",
         "s1syphos/php-simple-captcha": "^2.3",
         "thepixeldeveloper/sitemap": "^5.1",
         "gumlet/php-image-resize": "^1.9",
-        "vinou/api-connector": "^3.0.0",
-        "vinou/translations": "4.*"
+        "vinou/api-connector": "^3.6",
+        "vinou/translations": "^5.0"
     },
     "autoload": {
         "psr-4": {
