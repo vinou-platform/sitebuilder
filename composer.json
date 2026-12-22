@@ -24,7 +24,7 @@
         "erusev/parsedown": "^1.7",
         "phpmailer/phpmailer": "^7.4",
         "s1syphos/php-simple-captcha": "^2.3",
-        "thepixeldeveloper/sitemap": "^5.1",
+        "melbahja/seo": "^3.1",
         "gumlet/php-image-resize": "^1.9",
         "vinou/api-connector": "^3.6",
         "vinou/translations": "^5.0"

@@ -5,10 +5,8 @@ use \Vinou\ApiConnector\Api;
 use \Vinou\ApiConnector\Tools\Helper;
 use \Vinou\ApiConnector\Services\Runtime;
 use \Vinou\SiteBuilder\Router\DynamicRoutes;
-use \Thepixeldeveloper\Sitemap\Urlset;
-use \Thepixeldeveloper\Sitemap\Url;
-use \Thepixeldeveloper\Sitemap\Drivers\XmlWriterDriver;
-use \Thepixeldeveloper\Sitemap\Extensions\Image;
+use \Melbahja\Seo\Sitemap\LinksBuilder;
+use \Melbahja\Seo\Sitemap\OutputMode;
 use \Monolog\Logger;
 use \Monolog\Handler\RotatingFileHandler;
 
@@ -23,6 +21,9 @@ use \Monolog\Handler\RotatingFileHandler;
  * Registered under the key 'sitemap' by default in Site::loadDefaultProcessors().
  */
 class Sitemap implements ProcessorInterface {
+
+    /** Most URLs one sitemap file may hold according to the sitemap protocol. */
+    private const MAX_URLS = 50000;
 
     /** @var array<string, mixed> Shared data storage. */
     public array $data = [];
@@ -157,8 +158,20 @@ class Sitemap implements ProcessorInterface {
     public function renderSitemapXML(array $routes): void {
         header('Content-type: text/xml');
 
-        $date   = new \DateTime();
-        $urlset = new Urlset();
+        $date = new \DateTime();
+        $host = Helper::getCurrentHost();
+
+        // Built in memory and echoed: no file on disk. The stream is passed explicitly because the
+        // default of the library is the constant STDOUT, which does not exist outside the command line.
+        $builder = new LinksBuilder(
+            baseUrl: $host,
+            maxUrls: self::MAX_URLS,
+            mode: OutputMode::MEMORY,
+            options: ['images' => true],
+            stream: null,
+            hideGenerator: true,
+        );
+        $count = 0;
 
         foreach ($routes as $url => $routeConfig) {
             if (!isset($routeConfig['sitemap']))
@@ -219,33 +232,38 @@ class Sitemap implements ProcessorInterface {
                     if (!$createUrl)
                         continue;
 
-                    $entryDate  = isset($entry['chstamp']) ? new \DateTime($entry['chstamp']) : $date;
-                    $siteMapUrl = new Url($entryUrl);
-                    $siteMapUrl->setLastMod($entryDate);
-                    $siteMapUrl->setChangeFreq('weekly');
-                    $siteMapUrl->setPriority('0.8');
-
-                    if (!empty($entry['image'])) {
-                        $image = new Image('https://api.vinou.de' . $entry['image']);
-                        $siteMapUrl->addExtension($image);
+                    if ($count >= self::MAX_URLS) {
+                        $this->logSkippedRoute('sitemap limit reached, remaining entries left out', ['url' => $url]);
+                        break 2;
                     }
 
-                    $urlset->add($siteMapUrl);
+                    $entryDate = isset($entry['chstamp']) ? new \DateTime($entry['chstamp']) : $date;
+                    $builder->loc($entryUrl)
+                        ->lastMod($entryDate->getTimestamp())
+                        ->changeFreq('weekly')
+                        ->priority(0.8);
+
+                    if (!empty($entry['image']))
+                        $builder->image('https://api.vinou.de' . $entry['image']);
+
+                    $count++;
                 }
             } else {
-                $priority   = ($url === Helper::getCurrentHost() . '/') ? '1.0' : '0.6';
-                $changeFreq = ($url === Helper::getCurrentHost() . '/') ? 'daily' : 'monthly';
-                $siteMapUrl = new Url($url);
-                $siteMapUrl->setLastMod($date);
-                $siteMapUrl->setChangeFreq($changeFreq);
-                $siteMapUrl->setPriority($priority);
-                $urlset->add($siteMapUrl);
+                if ($count >= self::MAX_URLS) {
+                    $this->logSkippedRoute('sitemap limit reached, remaining entries left out', ['url' => $url]);
+                    break;
+                }
+
+                $isHome = ($url === $host . '/');
+                $builder->loc($url)
+                    ->lastMod($date->getTimestamp())
+                    ->changeFreq($isHome ? 'daily' : 'monthly')
+                    ->priority($isHome ? 1.0 : 0.6);
+                $count++;
             }
         }
 
-        $driver = new XmlWriterDriver();
-        $urlset->accept($driver);
-        echo $driver->output();
+        echo $builder->render();
     }
 
     /**
