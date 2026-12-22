@@ -1134,7 +1134,7 @@ class Admin implements ProcessorInterface {
         }
 
         if ($includeDefaults && !is_null($this->themeDir)) {
-            $path = Helper::getNormDocRoot() . $this->themeDir . 'Resources/Mail/';
+            $path = (str_starts_with($this->themeDir, '/') ? '' : Helper::getNormDocRoot()) . $this->themeDir . 'Resources/Mail/';
             $twig = glob($path . '*.twig') ?: [];
             if (is_dir($path) && !empty($twig))
                 $dirs[] = ['path' => $path, 'source' => 'theme', 'templates' => array_map('basename', $twig)];

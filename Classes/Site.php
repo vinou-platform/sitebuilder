@@ -189,6 +189,20 @@ class Site {
     }
 
     /**
+     * Registers a theme that is installed as a Composer package in vendor/.
+     *
+     * Templates, routes and settings are read from the package itself. Its
+     * public folders are copied into the web directory by "vinou theme:publish".
+     *
+     * @param string $package     Composer name of the theme, e.g. 'vinou/shop-2026'.
+     * @param bool   $loadRoutes  Whether to load route files from the theme.
+     * @return void
+     */
+    public function loadThemePackage(string $package, bool $loadRoutes = true): void {
+        $this->loadTheme($package, Tools\ThemePackage::path($package), $loadRoutes);
+    }
+
+    /**
      * Loads settings, configures the 404 handler, applies shop settings, and
      * registers all default processors.
      *

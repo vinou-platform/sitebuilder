@@ -80,6 +80,42 @@ $site->run();
 
 ---
 
+### Themes as Composer packages
+
+A theme is a plain Composer package of the type `vinou-sitebuilder-theme`. It stays in `vendor/`; templates, routes
+and settings are read from there. Only the folders it names as public are copied into the web directory, so nothing
+else of the theme can be requested from outside. No Composer plugin is needed.
+
+The theme names its public folders in its `composer.json`:
+
+```json
+"type": "vinou-sitebuilder-theme",
+"extra": { "vinou-theme": { "name": "MyTheme", "public": ["Assets", "Styles", "Scripts"] } }
+```
+
+The shop loads the theme by its package name and publishes the public folders after every install or update:
+
+```php
+$site->loadThemePackage('vendor/my-theme');
+$ajax = new \Vinou\SiteBuilder\Ajax(\Vinou\SiteBuilder\Tools\ThemePackage::path('vendor/my-theme'));
+```
+
+```json
+"scripts": {
+    "post-install-cmd": "vinou theme:publish",
+    "post-update-cmd": "vinou theme:publish"
+}
+```
+
+`vinou theme:publish` empties `<web-dir>/Theme/<name>/` and copies the public folders into it; the public URLs are
+`/Theme/<name>/Styles/main.css` and so on. `<web-dir>` is `config.web-dir` of the shop's `composer.json`, else
+`public`. The folder is a build result: keep it out of Git and deploy it with `rsync --delete`, so files a theme no
+longer ships disappear on the server. With `composer install --no-scripts` call `vendor/bin/vinou theme:publish`
+yourself.
+
+`loadTheme('my-theme', 'Theme/MyTheme/')` with a path below the web directory keeps working for shops that still
+place the whole theme there with an installer plugin.
+
 ## Route configuration
 
 ### 1. General route parameters

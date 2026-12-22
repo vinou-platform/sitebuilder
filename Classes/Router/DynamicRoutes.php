@@ -199,7 +199,7 @@ class DynamicRoutes {
      * @return void
      */
     public function loadRoutesByDirectory(string $dir): void {
-        if (strpos($dir, Helper::getNormDocRoot()) === false)
+        if (!str_starts_with($dir, '/'))
             $dir = Helper::getNormDocRoot() . $dir;
 
         if (!is_dir($dir))
@@ -224,7 +224,7 @@ class DynamicRoutes {
      * @return void
      */
     private function loadDefaultRoutesByDirectory(string $dir): void {
-        if (strpos($dir, Helper::getNormDocRoot()) === false)
+        if (!str_starts_with($dir, '/'))
             $dir = Helper::getNormDocRoot() . $dir;
 
         if (!is_dir($dir))

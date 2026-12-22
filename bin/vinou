@@ -9,13 +9,18 @@
  *   vendor/bin/vinou pdf:clear       PDF-Cache (Cache/Pdf/) leeren
  *   vendor/bin/vinou pdf:warmup      Alle Wein-Expertise-PDFs von der API laden und cachen
  *   vendor/bin/vinou geoip:update    Länderdatenbank (DB-IP Lite, CC BY 4.0) nach config/geoip/ laden
+ *   vendor/bin/vinou theme:publish   Öffentliche Ordner der Themes aus vendor/ nach <web-dir>/Theme/ kopieren
  */
 
-// VINOU_ROOT must point to the project's public/ directory.
 // __DIR__ is vendor/vinou/site-builder/bin — four levels up is the project root.
-define('VINOU_ROOT', realpath(__DIR__ . '/../../../../public') . '/');
+$projectRoot = realpath(__DIR__ . '/../../../..');
 
-require realpath(__DIR__ . '/../../../../vendor/autoload.php');
+require $projectRoot . '/vendor/autoload.php';
+
+// VINOU_ROOT must point to the web directory of the project: config.web-dir of its composer.json, else public/.
+$rootComposer = json_decode((string)@file_get_contents($projectRoot . '/composer.json'), true);
+$webDir       = trim((string)($rootComposer['config']['web-dir'] ?? 'public'), '/');
+define('VINOU_ROOT', $projectRoot . '/' . $webDir . '/');
 
 use Symfony\Component\Yaml\Yaml;
 use Vinou\ApiConnector\Api;
@@ -32,7 +37,8 @@ if (!$command || in_array($command, ['help', '--help', '-h'])) {
     echo "  cache:warmup   Alle Produktbilder von der API laden und lokal cachen\n";
     echo "  pdf:clear      PDF-Cache (Cache/Pdf/) leeren\n";
     echo "  pdf:warmup     Alle Wein-Expertise-PDFs von der API laden und lokal cachen\n";
-    echo "  geoip:update   Länderdatenbank für settings.geoBlocking laden (DB-IP Lite, CC BY 4.0)\n\n";
+    echo "  geoip:update   Länderdatenbank für settings.geoBlocking laden (DB-IP Lite, CC BY 4.0)\n";
+    echo "  theme:publish  Öffentliche Ordner der Themes aus vendor/ nach <web-dir>/Theme/ kopieren\n\n";
     echo "Aufruf: vendor/bin/vinou <kommando>\n";
     exit(0);
 }
@@ -43,10 +49,33 @@ match ($command) {
     'pdf:clear'    => pdfClean(),
     'pdf:warmup'   => pdfWarmup(),
     'geoip:update' => geoipUpdate(),
+    'theme:publish' => themePublish(),
     default        => unknownCommand($command),
 };
 
 // ─────────────────────────────────────────────────────────────────
+
+/**
+ * Kopiert die öffentlichen Ordner aller installierten Themes (Pakettyp
+ * vinou-sitebuilder-theme mit extra.vinou-theme) nach <web-dir>/Theme/<Name>/.
+ * Gedacht als Composer-Script des Shops (post-install-cmd, post-update-cmd).
+ */
+function themePublish(): void {
+    try {
+        $published = \Vinou\SiteBuilder\Tools\ThemePackage::publish(VINOU_ROOT);
+    } catch (\Throwable $e) {
+        fwrite(STDERR, "Fehler: " . $e->getMessage() . "\n");
+        exit(1);
+    }
+
+    if (empty($published)) {
+        echo "Kein Theme mit extra.vinou-theme installiert – nichts veröffentlicht.\n";
+        return;
+    }
+
+    foreach ($published as $theme)
+        echo "Veröffentlicht: {$theme['package']} → {$theme['target']} (" . implode(', ', $theme['folders']) . ")\n";
+}
 
 /**
  * Lädt DB-IP „IP to Country Lite“ (monatlich, CC BY 4.0, kostenlos) und baut
