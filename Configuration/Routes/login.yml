@@ -68,9 +68,9 @@ client/register:
       function: loadCaptcha
     register:
       function: registerClient
-      postParams: gender,company,first_name,last_name,address,address_supplement,zip,city,countrycode,phone,mail,username,password,password_repeat,submitted,redirect,captcha
+      postParams: gender,company,first_name,last_name,address,address_supplement,zip,city,countrycode,phone,mail,username,password,password_repeat,submitted,redirect
       params:
-        dynamicCaptchaInput: true
+        requireCaptcha: true
     registerMail:
       processor: 'shop'
       function: 'sendClientRegisterMail'

@@ -23,10 +23,9 @@
         "symfony/yaml": "^6.0|^7.0|^8.0",
         "erusev/parsedown": "^1.7",
         "phpmailer/phpmailer": "^7.4",
-        "s1syphos/php-simple-captcha": "^2.3",
         "melbahja/seo": "^3.1",
         "gumlet/php-image-resize": "^1.9|^3.0",
-        "vinou/api-connector": "^3.6",
+        "vinou/api-connector": "^4.0",
         "vinou/translations": "^5.0"
     },
     "autoload": {

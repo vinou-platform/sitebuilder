@@ -92,6 +92,7 @@ class Site {
 
         $this->loadAdminPanel();
         $this->registerImageProxy();
+        $this->registerCaptchaChallenge();
         $this->registerStatusEndpoint();
         $this->routeConfig->init();
         $this->router->run();
@@ -307,6 +308,22 @@ class Site {
                 }
             }
             ImageService::serveProxy($src, $chstamp, $dimension, $settings);
+        });
+    }
+
+    /**
+     * Registers GET /system/captcha: a fresh challenge of the spam protection as JSON.
+     *
+     * The widget in the forms fetches it when the visitor starts filling in a form
+     * and again when a challenge has expired, so the page itself may be cached.
+     *
+     * @return void
+     */
+    private function registerCaptchaChallenge(): void {
+        $this->router->get('/system/captcha', function() {
+            header('Cache-Control: no-store');
+            header('X-Robots-Tag: noindex');
+            Render::sendJSON(\Vinou\ApiConnector\Tools\Captcha::challenge());
         });
     }
 

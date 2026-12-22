@@ -11,7 +11,7 @@ use \Twig\Loader\FilesystemLoader;
 use \Twig\Environment;
 use \Twig\TwigFilter;
 use \Twig\Extension\DebugExtension;
-use \SimpleCaptcha\Builder;
+use \Vinou\ApiConnector\Tools\Captcha;
 use \Symfony\Component\Yaml\Yaml;
 
 /**
@@ -58,20 +58,11 @@ class Mailer implements ProcessorInterface {
     /** @var array<string, mixed> Parsed mail.yml configuration. */
     protected array $config = [];
 
-    /** @var array<string, mixed> Captcha rendering configuration with all supported options. */
-    protected array $captchaConfig = [];
-
-    /** @var bool Whether per-captcha config overrides from route params are accepted. */
-    protected bool $allowIndividualCaptcha = true;
-
     /** @var array<string, mixed> Active form configuration loaded from mail.yml. */
     protected array $formconfig = [];
 
     /** @var bool Whether captcha validation is required for form submission. */
     protected bool $useCaptcha = true;
-
-    /** @var bool Whether to use a randomly named POST field for the captcha phrase. */
-    protected bool $dynamicCaptchaInput = false;
 
     /** @var bool Whether a copy of outgoing mails is sent to the sender. */
     protected bool $sendCopyToSender = false;
@@ -104,26 +95,6 @@ class Mailer implements ProcessorInterface {
         $this->initMailer();
         $this->loadDefaultTemplateStorage();
 
-        $this->captchaConfig = [
-            'distort'             => false,
-            'interpolate'         => false,
-            'maxLinesBehind'      => mt_rand(1, 4),
-            'maxLinesFront'       => mt_rand(1, 4),
-            'bgColor'             => [100, 0, 0],
-            'lineColor'           => [99, 99, 99],
-            'textColor'           => [255, 255, 255],
-            'maxAngle'            => mt_rand(0, 5),
-            'maxOffset'           => mt_rand(0, 5),
-            'applyEffects'        => false,
-            'applyNoise'          => false,
-            'noiseFactor'         => mt_rand(1, 10),
-            'applyPostEffects'    => true,
-            'applyScatterEffect'  => false,
-            'randomizeFonts'      => true,
-            'width'               => 120,
-            'height'              => 50
-        ];
-
         $this->loadConfig();
     }
 
@@ -155,7 +126,6 @@ class Mailer implements ProcessorInterface {
             return $this->mailer->ErrorInfo;
         }
 
-        Session::deleteValue('captcha');
         return true;
     }
 
@@ -191,7 +161,6 @@ class Mailer implements ProcessorInterface {
                 return $this->mailer->ErrorInfo;
         }
 
-        Session::deleteValue('captcha');
         return true;
     }
 
@@ -269,59 +238,32 @@ class Mailer implements ProcessorInterface {
     }
 
     /**
-     * Generates a captcha image and stores the phrase in the session.
+     * Data of the spam protection for the form template (ALTCHA, see Tools\Captcha).
      *
-     * If a captcha phrase already exists in the session it is reused,
-     * so the same challenge is shown on form re-renders after validation errors.
-     * Route params can override individual captcha config values unless
-     * $allowIndividualCaptcha was disabled via loadCaptchaConfig().
+     * The visitor types nothing: the widget fetches a challenge from "challengeUrl",
+     * solves it in the browser and posts the solution in "field". The hidden
+     * field "honeypot" must stay empty.
      *
-     * @param array<string, mixed>|null $params  Optional captcha overrides from the route.
-     * @return array{phrase: string, image: string, field: string}  Captcha data for the template.
+     * @param array<string, mixed>|null $params  Unused, kept for routes that pass parameters.
+     * @return array{challengeUrl: string, field: string, honeypot: string}
      */
     public function loadCaptcha(?array $params = null): array {
-        $phrase = Session::getValue('captcha');
-        if (!$phrase) {
-            $phrase = Builder::buildPhrase(5, 'abcdefghijklmnopqrstuvwxyz@0123456789');
-            Session::setValue('captcha', $phrase);
-        }
-
-        $captcha = new Builder($phrase);
-
-        foreach ($this->captchaConfig as $property => $value) {
-            if (isset($params[$property]) && $this->allowIndividualCaptcha) {
-                $value = $params[$property];
-                if (in_array($property, ['bgColor', 'lineColor', 'textColor'])) {
-                    [$r, $g, $b] = explode(',', $params[$property]);
-                    $value = [(int)$r, (int)$g, (int)$b];
-                }
-            }
-            $captcha->$property = $value;
-        }
-
-        if ($this->captchaConfig['width'] % 2 === 1)  $this->captchaConfig['width']++;
-        if ($this->captchaConfig['height'] % 2 === 1) $this->captchaConfig['height']++;
-
-        $captcha->build($this->captchaConfig['width'], $this->captchaConfig['height']);
-
-        if (isset($params['dynamicCaptchaInput']))
-            $this->dynamicCaptchaInput = (bool)$params['dynamicCaptchaInput'];
-
         return [
-            'phrase' => $captcha->phrase,
-            'image'  => $captcha->inline(),
-            'field'  => $this->dynamicCaptchaInput ? bin2hex(random_bytes(20)) : ''
+            'challengeUrl' => '/system/captcha',
+            'field'        => Captcha::FIELD,
+            'honeypot'     => Captcha::HONEYPOT,
         ];
     }
 
     /**
-     * Validates the captcha phrase submitted with the current POST request.
+     * Checks the spam protection of the current POST request.
      *
-     * @return bool  true if the submitted phrase matches the session value.
+     * @return bool  true if the posted solution is valid and was not used before.
      */
     public function validateCaptcha(): bool {
-        return Helper::validateCaptcha($this->dynamicCaptchaInput);
+        return Captcha::validate();
     }
+
 
     /**
      * Processes a standard HTML form POST and dispatches the configured mails.
@@ -503,24 +445,6 @@ class Mailer implements ProcessorInterface {
             $this->defaultStorage  = [];
         }
 
-        if (isset($this->config['captcha']))
-            $this->loadCaptchaConfig($this->config['captcha']);
-    }
-
-    /**
-     * Merges a captcha override configuration into the default captcha config.
-     *
-     * Disables per-request captcha overrides after a static config is applied,
-     * so that route-level params can no longer change captcha appearance.
-     *
-     * @param array<string, mixed> $overrideConfig  Partial captcha config to merge.
-     */
-    public function loadCaptchaConfig(array $overrideConfig = []): void {
-        foreach ($this->captchaConfig as $key => $value) {
-            if (isset($overrideConfig[$key]))
-                $this->captchaConfig[$key] = $overrideConfig[$key];
-        }
-        $this->allowIndividualCaptcha = false;
     }
 
     /**

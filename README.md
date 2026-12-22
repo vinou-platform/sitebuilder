@@ -274,6 +274,14 @@ kontakt:
       function: loadCaptcha
 ```
 
+**Spam protection of forms (ALTCHA).** `loadCaptcha` gives the template `captcha.challengeUrl` (`/system/captcha`),
+`captcha.field` and `captcha.honeypot`; the template shows `<altcha-widget challenge="…" name="…">` and a hidden
+field that must stay empty. The visitor types nothing: the browser solves a calculation, `sendPostForm` checks
+signature, solution and expiry and accepts every solution only once (`Vinou\ApiConnector\Tools\Captcha`). The secret
+is created on first use and kept in `var/captcha`; nothing is configured, the former block `captcha:` in `mail.yml`
+has no effect. `disableCaptcha: true` in a form of `mail.yml` switches the check off for that form. The registration
+route asks for the check with the parameter `requireCaptcha: true` of `registerClient`.
+
 ### 6. Registered processors
 
 | Identifier | Class | Description |
